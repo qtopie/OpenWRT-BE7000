@@ -1,11 +1,17 @@
 # Xiaomi BE7000 OpenWrt 定制方案记录
 
 > 更新时间：2026-12-23  
-> 状态：**定制 eBPF 内核 NAND 固件已编译、刷机并完成 `vproxyz` 实机冒烟验证**（待打包 `.apk` 预装最终版与接入正常 U 盘验证 `/opt`）
+> 状态：**定制 eBPF 内核 NAND + `vproxyz.apk` + USB `/opt` `vlink` 已全部部署并通过实机集成测试**（待填入真实业务配置启动上线）
 
-## 0. 实机刷机、定制内核与验证记录（已完成）
+## 0. 实机刷机、定制内核与完整验证记录（已完成）
 - **设备**：Xiaomi 路由器 BE7000（`RC06` / `xiaomi.router.rc06`，原厂出厂版本 `1.1.7`）
 - **首次刷入基线**：`OpenWrt SNAPSHOT r39371+132-bce80a4b28`（`qualcommbe/ipq95xx`，Linux `6.18.67` aarch64，板型 `xiaomi,be7000-nand`）
+- **Git 提交记录**：
+  - `OpenWRT-BE7000` (`custom-be7000` 分支)：
+    - `d433705031` — `be7000: enable tc/cgroup eBPF, exfat/ntfs3, e2fsprogs, and usbutils on NAND`
+    - `8510e315ec` — `package/custom/vproxyz: add OpenWrt apk packaging for vproxyz`
+  - `vproxy` (`main` 分支)：
+    - `fea18d7` — `feat(vproxyz): add lean eBPF+TPROXY daemon with LPM CIDR rules and 2MB size guard`
 - **定制测试固件（`custom-be7000` 分支）**：
   - 内核：`Linux OpenWrt 6.18.67 #0 SMP Tue Dec 22 17:17:22 UTC 2026 aarch64`
   - 产物：`bin/targets/qualcommbe/ipq95xx/openwrt-qualcommbe-ipq95xx-xiaomi_be7000-nand-squashfs-sysupgrade.bin`（`21 MB`，SHA256 `f7dd6f31d2ffc66694558af1cdf132f31a31554f49219062767bf56e76ccd8ff`）
@@ -13,7 +19,7 @@
   - 已通过 `sysupgrade` 升级到实机，原有 `root` 密码、固定 MAC、Wi-Fi 100% 保留
   - 内核 eBPF 选项（全部 `=y`）：`BPF`、`BPF_SYSCALL`、`BPF_JIT`、`CGROUP_BPF`、`NET_SCH_INGRESS`、`NET_CLS_BPF`、`NET_CLS_ACT`、`NET_ACT_BPF`（不依赖 BTF/`pahole`）
   - 实时生效文件系统：`f2fs`、`exfat`、`ext4`、`vfat`、`ntfs3`
-  - 预装包校验通过：`block-mount`、`e2fsprogs`、`usbutils`、`kmod-fs-exfat`、`kmod-fs-ext4`、`kmod-fs-ntfs3`、`kmod-fs-vfat`、`kmod-nft-tproxy`、`kmod-qcom-ppe-offload`、`luci-app-be7000-nfc`、`luci-app-be7000-wifi`
+  - 预装包校验通过（12/12）：`vproxyz`、`block-mount`、`e2fsprogs`、`usbutils`、`kmod-fs-exfat`、`kmod-fs-ext4`、`kmod-fs-ntfs3`、`kmod-fs-vfat`、`kmod-nft-tproxy`、`kmod-qcom-ppe-offload`、`luci-app-be7000-nfc`、`luci-app-be7000-wifi`
 - **刷写槽位**：从原厂活动槽位 `0`（`mtd23` / `rootfs`）刷入空闲槽位 `1`（`mtd24` / `rootfs_1`），底层引导分区保持只读
 - **原厂备份（请勿删除）**：
   - `~/be7000-backups/xmir-full/`（163 MB，`mtd0`–`mtd32` 全部 33 个原厂分区）
@@ -21,7 +27,20 @@
 - **当前管理信息**：
   - Web / SSH：`http://192.168.1.1` / `ssh root@192.168.1.1`
   - 临时 `root` 密码：`passw0rd`（正式上线前建议修改）
-  - 实测空间：`/overlay` 总 `20.4 MB`，可用 `19.2 MB`；RAM 可用 `~599 MB / 886 MB`
+  - 实测空间：`/overlay` `2.2M / 20.4M`（剩余 **`17.1 MB`，11%**）；`/opt` `16.4M / 57.4G`（剩余 **`54.4 GB`，0%**）；可用 RAM `~564 MiB`
+- **外接 USB 3.0 `/opt` 挂载**：
+  - 设备：`/dev/sda1`（`346d:5678`，标签 `BE7000_OPT`，`ext4`，`rw,noatime`, `enabled_fsck=1`）
+  - UUID：`e2ce02c7-a0d5-49f5-a2cc-85bda5bfd258`（已写入 `/etc/config/fstab` 并启用 `fstab` 服务）
+  - 目录：`/opt/vproxyz/{rules,logs}`、`/opt/vlink/logs`
+- **`vproxyz` 打包与实机验证**：
+  - 打包配方：`package/custom/vproxyz/`（含 `Makefile`、`vproxyz.init`、`config.json`，`conffiles` 保留配置；二进制不入 git）
+  - 生成包：`bin/packages/aarch64_cortex-a53/base/vproxyz-0.1.0-r1.apk`（**`1.7 MB`**，严格 `< 2 MiB`）
+  - 安装实测：已通过 `apk add --allow-untrusted` 装入 BE7000（`/usr/bin/vproxyz` `4.3M`、`/etc/init.d/vproxyz`、`/etc/vproxyz/config.json`、`/etc/vproxyz/rules/`）；UBIFS 实际新增占用仅 **`~2.0 MB`**
+  - 体积与守卫 UT（`TestVproxyzSizeUnder2MB` + `TestVproxyzNoHeavyDeps`）：`linux/arm64` 原始 `4.38 MiB`、`gzip-9` `1.72 MiB`
+  - 实机运行时（`br-lan` + `bypass.cidr` `LPM_TRIE` + TCP/UDP `0.0.0.0:12345` `IP_TRANSPARENT`）：启动正常、监听正常、**`VmRSS: 5,776 kB`（`5.6 MiB`）**、`SIGTERM` 优雅退出 ✅
+- **`vlink` 部署记录**：
+  - 二进制：`/opt/vlink/vlink`（`0.8.0` `linux/arm64` 静态二进制，`16.3 MB`）
+  - 自启脚本：`/etc/init.d/vlink`（`procd`，启动参数 `-config /opt/vlink/config.json -log-file /opt/vlink/logs/vlink.log`，已加入 `/etc/sysupgrade.conf`）
 - **固定网口 MAC（`/etc/config/network`，规避上游 `#18`）**：
   - `eth0`: `d4:53:2a:6a:fc:7b`
   - `eth1`: `d4:53:2a:6a:fc:7c`
@@ -30,13 +49,11 @@
 - **基础 Wi-Fi（地区 `CN`，独立双频，未开 MLO）**：
   - 2.4G (`phy0-ap0`): `BE7000-2G` / `be7000wifi`（`HE20`, Ch 1, 20 dBm）
   - 5G (`phy1-ap0`): `BE7000-5G` / `be7000wifi`（`EHT80`, Ch 36, 30 dBm）
-- **`vproxyz` 实机验证（2026-12-23）**：
-  - 位置：`/home/qtopierw/workspace/projects/vproxy/cmd/vproxyz/`（通用配置与代码分离，无硬编码 IP/地域/规则）
-  - 解耦重构：移除 `proxy/ebpf/loader.go` 对 `proxy/tproxy` 的反向依赖，改用 `ebpf.ProcessMetadataRecorder` 回调钩子（`internal/ebpf_hook_linux.go` 自动注册）
-  - 体积与守卫 UT（`TestVproxyzSizeUnder2MB` + `TestVproxyzNoHeavyDeps`）：`linux/arm64` 原始 **`4.38 MiB`**、`gzip-9` **`1.72 MiB`**（严格 `< 2.00 MiB`）
-  - Orange Pi `192.168.50.242`（`Linux 7.3.0-headless`）：eBPF `.o` verifier 通过；因内核 `# CONFIG_NET_CLS_BPF is not set`，`tc filter` 挂载报错
-  - BE7000 定制内核 `192.168.1.1`（`Linux 6.18.67`）：**`tc` eBPF 成功挂载 `br-lan`、外部 `bypass.cidr` 成功加载进 `BPF_MAP_TYPE_LPM_TRIE`、TCP/UDP `0.0.0.0:12345` `IP_TRANSPARENT` TPROXY 双端口成功监听、`SIGTERM` 优雅退出**
-- **电脑端网络备注**：临时 DHCP 配置名 `be7000-dhcp`（网卡 `enx00e04c680408`；用完可 `sudo nmcli con up wol-p2p` 切回）
+- **上线前最后一步**：
+  1. 放入真实 `/opt/vlink/config.json` 与 `/etc/vproxyz/config.json`（及外部 CIDR 规则文件）
+  2. 启用服务：`/etc/init.d/vlink enable && /etc/init.d/vlink start && /etc/init.d/vproxyz enable && /etc/init.d/vproxyz start`
+  3. 实测真实 LAN 流量与 PPE 硬件卸载共存情况
+  4. 修改正式 `root` 与 Wi-Fi 密码；电脑端用完执行 `sudo nmcli con up wol-p2p` 切回有线配置
 
 ## 1. 仓库与上游基线
 - **本地仓库**：`/home/qtopierw/workspace/projects/OpenWRT-BE7000`
