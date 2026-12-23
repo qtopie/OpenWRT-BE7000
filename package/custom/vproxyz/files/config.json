@@ -1,0 +1,14 @@
+{
+  "dev": "br-lan",
+  "listen_addr": ":12345",
+  "upstream_socks": "127.0.0.1:1080",
+  "proxy_mark": 1,
+  "bypass_mark": 255,
+  "rule_mode": "bypass",
+  "mac_whitelist": [],
+  "ip_whitelist": [],
+  "bypass_cidr_file": "/etc/vproxyz/rules/bypass.cidr",
+  "match_cidr_file": "/etc/vproxyz/rules/match.cidr",
+  "udp_enabled": true,
+  "verbose": false
+}

@@ -37,3 +37,5 @@ git-src
 .ccache
 .sccache
 .vscode*
+
+/package/custom/vproxyz/files/vproxyz
