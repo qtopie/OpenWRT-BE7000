@@ -11,42 +11,42 @@ return view.extend({
 	render: function(info) {
 		var enabled = E('input', { type: 'checkbox', checked: info.enabled ? '' : null, autocomplete: 'off' });
 		var mode = E('select', { 'class': 'cbi-input-select' }, [
-			E('option', { value: 'wifi' }, 'Wi-Fi роутера'), E('option', { value: 'text' }, 'Текст'),
-			E('option', { value: 'uri' }, 'Ссылка (URI)'), E('option', { value: 'manual' }, 'Wi-Fi вручную')
+			E('option', { value: 'wifi' }, '路由器 Wi-Fi'), E('option', { value: 'text' }, '文本'),
+			E('option', { value: 'uri' }, '链接 (URI)'), E('option', { value: 'manual' }, '手动 Wi-Fi')
 		]);
 		mode.value = ['text', 'uri', 'manual'].includes(info.mode) ? info.mode : 'wifi';
 		function field(label, input) {
 			return E('p', {}, [ E('label', { style: 'display:block;margin-bottom:.5em' }, label), input ]);
 		}
 		var uri = E('input', { type: 'text', placeholder: 'https://example.com', style: 'width:100%', value: info.uri || '' });
-		var uriRow = field('Ссылка', uri);
+		var uriRow = field('链接', uri);
 		var ssid = E('input', { type: 'text', value: info.manual_ssid || '', autocomplete: 'off' });
 		var key = E('input', { type: 'password', value: info.manual_key || '', autocomplete: 'new-password' });
-		var security = E('select', {}, [ E('option', { value: 'wpa2' }, 'WPA2-Personal'), E('option', { value: 'none' }, 'Без пароля') ]);
+		var security = E('select', {}, [ E('option', { value: 'wpa2' }, 'WPA2-Personal'), E('option', { value: 'none' }, '无密码') ]);
 		security.value = info.security === 'none' ? 'none' : 'wpa2';
-		var keyRow = field('Пароль', key);
-		var manualRow = E('div', {}, [ field('Имя сети (SSID)', ssid), field('Защита', security), keyRow ]);
+		var keyRow = field('密码', key);
+		var manualRow = E('div', {}, [ field('网络名称 (SSID)', ssid), field('加密方式', security), keyRow ]);
 		var text = E('textarea', { rows: 6, style: 'width:100%;box-sizing:border-box', autocomplete: 'off' });
 		text.value = info.text || '';
 		var counter = E('small');
 		var textRow = E('div', {}, [ text, counter ]);
 		var select = E('select', { 'class': 'cbi-input-select', style: 'max-width:100%' },
 			(info.aps || []).map(function(ap) {
-				return E('option', { value: ap.id }, ap.ssid + ' · ' + ap.radio + (ap.disabled ? ' (выключена)' : ''));
+				return E('option', { value: ap.id }, ap.ssid + ' · ' + ap.radio + (ap.disabled ? '（已关闭）' : ''));
 			}));
 		if ((info.aps || []).some(function(ap) { return ap.id === info.iface; })) select.value = info.iface;
-		var wifiRow = E('p', {}, [ E('label', { style: 'display:block;margin-bottom:.5em' }, 'Точка доступа'), select ]);
+		var wifiRow = E('p', {}, [ E('label', { style: 'display:block;margin-bottom:.5em' }, '无线接入点'), select ]);
 		var note = E('p', { 'class': 'cbi-section-descr' });
 		var result = E('p', { role: 'status' }, info.error || '');
 		var button = E('button', { 'class': 'cbi-button cbi-button-action', click: ui.createHandlerFn(this, function() {
 			button.disabled = true;
 			return save(enabled.checked, select.value || '', mode.value, text.value, uri.value, ssid.value, key.value, security.value).then(function(reply) {
-				if (!reply.ok) throw new Error(reply.error || 'Не удалось записать NFC.');
-				result.textContent = enabled.checked ? 'Записано.' : 'NFC отключён.';
+				if (!reply.ok) throw new Error(reply.error || 'NFC 写入失败。');
+				result.textContent = enabled.checked ? '已写入。' : 'NFC 已关闭（注意：之前写入标签的内容仍会保留）。';
 			}).catch(function(err) {
 				ui.addNotification(null, E('p', {}, err.message), 'error');
 			}).finally(update);
-		}) }, 'Сохранить');
+		}) }, '保存');
 		function update() {
 			var isText = mode.value === 'text';
 			var bytes = new TextEncoder().encode(text.value).length;
@@ -56,7 +56,7 @@ return view.extend({
 			manualRow.hidden = mode.value !== 'manual';
 			keyRow.hidden = security.value === 'none';
 			[uri, ssid, key, security].forEach(function(input) { input.disabled = !enabled.checked; });
-			counter.textContent = bytes + ' / 1900 байт';
+			counter.textContent = bytes + ' / 1900 字节';
 			text.disabled = !enabled.checked;
 			mode.disabled = !enabled.checked;
 			select.disabled = !enabled.checked;
@@ -67,11 +67,11 @@ return view.extend({
 					(security.value !== 'none' && !((size(key.value) >= 8 && size(key.value) <= 63) || /^[a-fA-F0-9]{64}$/.test(key.value))) : !(info.aps || []).length;
 			button.disabled = !info.available || (enabled.checked && invalid);
 			var ap = (info.aps || []).find(function(item) { return item.id === select.value; });
-			note.textContent = !info.available ? 'NFC недоступен.' :
+			note.textContent = !info.available ? 'NFC 不可用。' :
 				!enabled.checked || mode.value !== 'wifi' ? '' :
-				ap && ap.disabled ? 'Точка доступа выключена.' :
+				ap && ap.disabled ? '该无线接入点已关闭。' :
 				ap && /^sae(?:$|\+|-ext)/.test(ap.encryption) ? '' :
-				ap && !ap.compatible ? 'Этот тип защиты не поддерживается.' : '';
+				ap && !ap.compatible ? '不支持此加密方式。' : '';
 			note.hidden = !note.textContent;
 		}
 		enabled.addEventListener('change', update);
@@ -83,8 +83,8 @@ return view.extend({
 		return E('div', {}, [
 			E('h2', {}, 'NFC'),
 			E('div', { 'class': 'cbi-section', style: 'max-width:760px;padding:1.2em' }, [
-				E('p', {}, E('label', {}, [ enabled, ' Включить NFC' ])),
-				E('p', {}, [ E('label', { style: 'display:block;margin-bottom:.5em' }, 'Содержимое метки'), mode ]),
+				E('p', {}, E('label', {}, [ enabled, ' 启用 NFC' ])),
+				E('p', {}, [ E('label', { style: 'display:block;margin-bottom:.5em' }, '标签内容'), mode ]),
 				wifiRow, textRow, uriRow, manualRow,
 				note,
 				button, result
