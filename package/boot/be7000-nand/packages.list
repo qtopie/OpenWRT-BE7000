@@ -41,10 +41,8 @@ libubus
 libustream-mbedtls
 logd
 luci
-luci-app-attendedsysupgrade
 luci-app-be7000-nfc
 luci-app-be7000-wifi
-luci-i18n-attendedsysupgrade-zh-cn
 luci-i18n-base-zh-cn
 luci-i18n-firewall-zh-cn
 luci-i18n-package-manager-zh-cn

@@ -3,4 +3,8 @@
 uci -q set luci.main.lang='zh_cn'
 uci -q set luci.main.mediaurlbase='/luci-static/material'
 uci -q commit luci
+if uci -q get attendedsysupgrade.client >/dev/null 2>&1; then
+	uci -q set attendedsysupgrade.client.auto_search='0'
+	uci -q commit attendedsysupgrade
+fi
 exit 0
