@@ -19,8 +19,13 @@ jsonfilter
 kernel
 kmod-ath11k-ahb
 kmod-ath12k
+e2fsprogs
+kmod-fs-exfat
 kmod-fs-ext4
+kmod-fs-ntfs3
 kmod-fs-vfat
+kmod-nft-tproxy
+usbutils
 kmod-gpio-button-hotplug
 kmod-nls-utf8
 kmod-qcom-ppe-offload
