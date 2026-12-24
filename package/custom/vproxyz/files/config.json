@@ -4,11 +4,15 @@
   "upstream_socks": "127.0.0.1:1080",
   "proxy_mark": 1,
   "bypass_mark": 255,
-  "rule_mode": "bypass",
+  "rule_mode": "direct",
+  "all_sources": true,
   "mac_whitelist": [],
   "ip_whitelist": [],
-  "bypass_cidr_file": "/etc/vproxyz/rules/bypass.cidr",
-  "match_cidr_file": "/etc/vproxyz/rules/match.cidr",
+  "bypass_cidr_file": "",
+  "match_cidr_file": "",
+  "match_domains_file": "",
+  "dns_listen_addr": "",
+  "dns_upstream": "223.5.5.5:53",
   "udp_enabled": true,
   "verbose": false
 }

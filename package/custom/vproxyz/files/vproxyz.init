@@ -10,6 +10,12 @@ CONF="/etc/vproxyz/config.json"
 dnsmasq_conf_file() {
 	local dir
 	dir="$(sed -n 's/^conf-dir=//p' /var/etc/dnsmasq.conf.* 2>/dev/null | head -n 1)"
+	if [ -z "$dir" ]; then
+		dir="$(uci -q get dhcp.@dnsmasq[0].confdir 2>/dev/null)"
+	fi
+	if [ -z "$dir" ]; then
+		dir="$(ls -d /tmp/dnsmasq.*.d 2>/dev/null | head -n 1)"
+	fi
 	[ -n "$dir" ] || dir="/tmp/dnsmasq.d"
 	echo "$dir/vproxyz-dns.conf"
 }

@@ -1,0 +1,37 @@
+#!/bin/sh
+
+case "$DEVNAME" in
+	sd*) ;;
+	*) exit 0 ;;
+esac
+
+run_hooks() {
+	dir="$1"
+	[ -d "$dir" ] || return 0
+	for s in "$dir"/*; do
+		[ -f "$s" ] && [ -x "$s" ] || continue
+		logger -t opt-hooks "running $s ($ACTION $DEVNAME)"
+		ACTION="$ACTION" DEVNAME="$DEVNAME" "$s"
+	done
+}
+
+case "$ACTION" in
+	add)
+		# Wait briefly for block-mount to attach /opt
+		for i in 1 2 3 4 5 6; do
+			if grep -q " /opt " /proc/mounts; then
+				run_hooks /opt/hooks/add.d
+				break
+			fi
+			sleep 1
+		done
+		;;
+	remove)
+		if ! grep -q " /opt " /proc/mounts; then
+			run_hooks /etc/hotplug-hooks/remove.d
+		else
+			run_hooks /etc/hotplug-hooks/remove.d
+			umount -l /opt 2>/dev/null || true
+		fi
+		;;
+esac
