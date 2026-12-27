@@ -34,7 +34,7 @@ if [ -f "$BASE_DIR/wifi-mode-supported" ]; then
 	WIFI_MODE=$(uci -q -c "$WIFI_DATA/upper/etc/config" get be7000_wifi.settings.mode || true)
 	umount "$WIFI_DATA" || exit 1
 	rmdir "$WIFI_DATA"
-	case "$WIFI_MODE" in dual) ;; *) WIFI_MODE=single;; esac
+	case "$WIFI_MODE" in single) ;; *) WIFI_MODE=dual;; esac
 	[ -s "$BASE_DIR/../payload/wifi-$WIFI_MODE.dtb" ] || exit 1
 	ln -s "wifi-$WIFI_MODE.dtb" "$BASE_DIR/../payload/.wifi-dtb.$$"
 	mv -f "$BASE_DIR/../payload/.wifi-dtb.$$" "$BASE_DIR/../payload/be7000-spin-table.dtb"

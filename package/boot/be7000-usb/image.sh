@@ -96,6 +96,7 @@ case "$mode" in
 		if [[ ${9:-} == xiaomi_be7000-native ]]; then
 			cp "$dtb" "$base/payload/wifi-single.dtb"
 			cp "${dtb%-native.dtb}-native-mlo.dtb" "$base/payload/wifi-dual.dtb"
+			cp "$base/payload/wifi-dual.dtb" "$base/payload/be7000-spin-table.dtb"
 		fi
 		"$nm" -n "$elf" >"$base/payload/System.map"
 		[[ $(od -An -tx1 -j56 -N4 "$image" | tr -d ' \n') == 41524d64 ]]

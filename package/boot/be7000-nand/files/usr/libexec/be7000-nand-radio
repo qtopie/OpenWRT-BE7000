@@ -2,11 +2,11 @@
 set -eo pipefail
 . /lib/functions/system.sh
 
-dual=0
-offset=101
-if [[ $(uci -q get be7000_wifi.settings.mode || true) == dual ]]; then
-	dual=1
-	offset=51
+dual=1
+offset=51
+if [[ $(uci -q get be7000_wifi.settings.mode || true) == single ]]; then
+	dual=0
+	offset=101
 fi
 art=$(find_mtd_chardev '0:ART')
 [[ -c $art ]]

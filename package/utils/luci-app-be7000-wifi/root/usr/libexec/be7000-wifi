@@ -39,7 +39,7 @@ else
 	esac
 fi
 selected=$(get be7000_wifi.settings.mode)
-[[ $selected == dual ]] || selected=single
+[[ $selected == single ]] || selected=dual
 mlo=0
 [[ $selected == dual && $(get be7000_wifi.settings.mlo) == 1 ]] && mlo=1
 current_mlo=0
